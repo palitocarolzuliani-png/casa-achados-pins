@@ -1,7 +1,7 @@
 # Política de Privacidade / Privacy Policy
 
-**App:** Casa Achados Pins  
-**Responsável / Owner:** Casa Achados Pins  
+**App:** Home Find Br  
+**Responsável / Owner:** Home Find Br  
 **Contato / Contact:** palitocarolzuliani@gmail.com  
 **Última atualização / Last updated:** 08/12/2026
 
