@@ -1,0 +1,44 @@
+name: Postar pin
+
+on:
+  schedule:
+    # 10 horarios por dia, de 9h a 22h (horario de Brasilia = UTC-3)
+    - cron: "7 12,13,15,16,18,19,21,22 * * *"
+    - cron: "37 23 * * *"
+    - cron: "52 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: postar
+  cancel-in-progress: false
+
+jobs:
+  postar:
+    # so roda depois que a planilha estiver configurada
+    if: vars.SHEET_CSV_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Espera aleatoria (parecer mais natural)
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 900))
+      - name: Postar
+        env:
+          SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
+          PINTEREST_APP_ID: ${{ secrets.PINTEREST_APP_ID }}
+          PINTEREST_APP_SECRET: ${{ secrets.PINTEREST_APP_SECRET }}
+          PINTEREST_REFRESH_TOKEN: ${{ secrets.PINTEREST_REFRESH_TOKEN }}
+        run: python postar.py
+      - name: Salvar registro
+        run: |
+          git config user.name "robo-home-find"
+          git config user.email "actions@users.noreply.github.com"
+          git add postados.csv || true
+          git diff --cached --quiet || (git commit -m "Registro de pin postado" && git push)
