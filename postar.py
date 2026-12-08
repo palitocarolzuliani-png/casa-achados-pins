@@ -15,10 +15,10 @@ from datetime import datetime, timezone
 import requests
 
 API = "https://api.pinterest.com/v5"
-SHEET_CSV_URL = os.environ["SHEET_CSV_URL"]
-CLIENT_ID = os.environ["PINTEREST_APP_ID"]
-CLIENT_SECRET = os.environ["PINTEREST_APP_SECRET"]
-REFRESH_TOKEN = os.environ["PINTEREST_REFRESH_TOKEN"]
+SHEET_CSV_URL = os.environ.get("SHEET_CSV_URL", "")
+CLIENT_ID = os.environ.get("PINTEREST_APP_ID", "")
+CLIENT_SECRET = os.environ.get("PINTEREST_APP_SECRET", "")
+REFRESH_TOKEN = os.environ.get("PINTEREST_REFRESH_TOKEN", "")
 LOG_FILE = "postados.csv"
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 
@@ -120,6 +120,9 @@ def build_pin(item):
 
 
 def main():
+    if not (CLIENT_ID and CLIENT_SECRET and REFRESH_TOKEN) and not DRY_RUN:
+        print("Chaves do Pinterest ainda nao configuradas. Nada a fazer por enquanto.")
+        return 0
     queue = load_queue()
     posted = load_posted()
     pending = [x for x in queue if x["url"] not in posted]
