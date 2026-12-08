@@ -65,25 +65,34 @@
     await new Promise((r) => setTimeout(r, 300 + Math.random() * 500));
   }
   todos = sorteia(todos.filter((x) => x.imagem)).slice(0, N);
-  const hoje = new Date().toISOString().slice(0, 10);
+  const LOTE = 30; // o gerador do ML aceita no maximo ~30 links por vez
+  const partes = []; for (let i = 0; i < todos.length; i += LOTE) partes.push(todos.slice(i, i + LOTE));
   box.innerHTML = `<b style='font-size:16px'>Home Find Br: ${todos.length} produtos escolhidos</b>
-    <p><b>1.</b> Copie e cole no <a href='https://www.mercadolivre.com.br/afiliados/linkbuilder' target='_blank'>gerador de links</a>, clique em Gerar e depois em <i>Copiar todos</i> (links curtos):</p>
-    <textarea id='hfb-urls' style='width:100%;height:90px' readonly></textarea>
-    <button id='hfb-c1' style='margin:4px 0;padding:6px 12px'>Copiar links dos produtos</button>
-    <p><b>2.</b> Cole aqui os links curtos que o gerador devolveu:</p>
-    <textarea id='hfb-links' style='width:100%;height:90px' placeholder='https://meli.la/...'></textarea>
-    <button id='hfb-c2' style='margin:4px 0;padding:6px 12px;background:#C2185B;color:#fff;border:0;border-radius:6px'>Gerar linhas da planilha</button>
+    <p>Para cada parte: copie, cole no <a href='https://www.mercadolivre.com.br/afiliados/linkbuilder' target='_blank'>gerador de links</a>, clique em Gerar e depois em <i>Copiar todos</i> (links curtos). Cole o resultado na caixa ao lado.</p>
+    ${partes.map((p, k) => `<div style='border-top:1px solid #eee;padding-top:6px;margin-top:6px'><b>Parte ${k + 1}</b> (${p.length} produtos)<br>
+      <button data-k='${k}' class='hfb-copy' style='margin:4px 0;padding:6px 12px'>Copiar links da parte ${k + 1}</button>
+      <textarea data-k='${k}' class='hfb-res' style='width:100%;height:60px' placeholder='Cole aqui os links curtos da parte ${k + 1}'></textarea></div>`).join("")}
+    <button id='hfb-c2' style='margin:8px 0;padding:8px 14px;background:#C2185B;color:#fff;border:0;border-radius:6px'>Gerar linhas da planilha</button>
     <div id='hfb-st2' style='margin-top:8px'></div>
     <p style='color:#777;font-size:12px'>Não feche esta aba até terminar.</p>`;
-  box.querySelector("#hfb-urls").value = todos.map((x) => x.url).join("\n");
-  box.querySelector("#hfb-c1").onclick = async () => { await navigator.clipboard.writeText(box.querySelector("#hfb-urls").value); box.querySelector("#hfb-c1").textContent = "Copiado!"; };
+  box.querySelectorAll(".hfb-copy").forEach((b) => b.onclick = async () => {
+    await navigator.clipboard.writeText(partes[+b.dataset.k].map((x) => x.url).join("\n"));
+    b.textContent = "Copiado!";
+  });
   box.querySelector("#hfb-c2").onclick = async () => {
-    const links = box.querySelector("#hfb-links").value.split(/\s+/).filter((l) => l.startsWith("http"));
     const st2 = box.querySelector("#hfb-st2");
-    if (links.length !== todos.length) { st2.innerHTML = `<b style='color:#C2185B'>Colou ${links.length} links, mas são ${todos.length} produtos. Confira se copiou todos.</b>`; return; }
-    const tsv = todos.map((x, i) => [x.url, x.titulo, x.imagem, x.preco, x.categoria, links[i], hoje].join("\t")).join("\n");
-    await navigator.clipboard.writeText(tsv);
-    st2.innerHTML = "<b style='color:green'>Pronto! Copiado.</b> Agora abra a planilha <i>Home Find Br - fila</i>, clique na primeira célula vazia da coluna A e cole (Ctrl+V).";
+    const hoje = new Date().toISOString().slice(0, 10);
+    const linhas = []; let recusados = 0;
+    for (let k = 0; k < partes.length; k++) {
+      const res = box.querySelector(`.hfb-res[data-k='${k}']`).value.split("\n").map((l) => l.trim()).filter((l) => l);
+      if (res.length !== partes[k].length) { st2.innerHTML = `<b style='color:#C2185B'>Parte ${k + 1}: colou ${res.length} linhas, mas são ${partes[k].length} produtos. Use "Copiar todos" no gerador.</b>`; return; }
+      partes[k].forEach((x, i) => {
+        if (!res[i].startsWith("http")) { recusados++; return; } // ML recusou o produto
+        linhas.push([x.url, x.titulo, x.imagem, x.preco, x.categoria, res[i], hoje].join("\t"));
+      });
+    }
+    await navigator.clipboard.writeText(linhas.join("\n"));
+    st2.innerHTML = `<b style='color:green'>Pronto! ${linhas.length} linhas copiadas${recusados ? ` (${recusados} recusados pelo ML)` : ""}.</b> Abra a planilha <i>Home Find Br - fila</i>, clique na primeira célula vazia da coluna A e cole (Ctrl+V).`;
   };
   window.__hfb = todos;
 })();
