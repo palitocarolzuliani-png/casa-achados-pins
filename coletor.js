@@ -41,7 +41,7 @@
   };
   const txt = (s) => (s || "").replace(/[\t\r\n]+/g, " ").trim();
   const sorteia = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const porBusca = Math.ceil(N / Object.keys(BUSCAS).length) + 1;
+  const porBusca = Math.ceil(N / Object.keys(BUSCAS).length) + 6;
   let todos = []; const vistos = new Set();
   for (const [termo, cat] of Object.entries(BUSCAS)) {
     const pag = ["", "_Desde_49", "_Desde_97"][Math.floor(Math.random() * 3)];
